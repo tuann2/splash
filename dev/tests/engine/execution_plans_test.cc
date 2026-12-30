@@ -377,10 +377,12 @@ void unknownCoreCount() {
 // A core count that its family does not list reads at the rate a core of the nearest listed count below, and no faster
 // than the nearest above.
 void memoryRates() {
-  constexpr uint64_t m4 = 109'553'136'383, m6 = 161'859'877'733, pro = 290'677'085'356, m5Max = 450'935'564'252;
-  for (const auto &[gpu, cores, rate] : {std::tuple{GpuClass::Apple9, 10U, m4}, {GpuClass::Apple10, 16U, pro},
-                                        {GpuClass::Apple10, 20U, pro}, {GpuClass::Apple10, 32U, m5Max},
-                                        {GpuClass::Apple11, 12U, m6}})
+  constexpr uint64_t m4 = 109'553'136'383, m4Pro = 249'000'000'000, m6 = 161'859'877'733,
+                     pro = 290'677'085'356, m5Max = 450'935'564'252;
+  for (const auto &[gpu, cores, rate] :
+       {std::tuple{GpuClass::Apple9, 10U, m4}, {GpuClass::Apple9, 16U, m4Pro}, {GpuClass::Apple9, 20U, m4Pro},
+        {GpuClass::Apple10, 16U, pro}, {GpuClass::Apple10, 20U, pro}, {GpuClass::Apple10, 32U, m5Max},
+        {GpuClass::Apple11, 12U, m6}})
     require(DeviceCapabilities::classMemoryBytesPerSecond(gpu, cores) == rate, "a listed GPU's memory rate moved");
   for (const GpuClass gpu : {GpuClass::Apple9, GpuClass::Apple10, GpuClass::Apple11}) {
     require(DeviceCapabilities::classMemoryBytesPerSecond(gpu, 0) == 0, "a device of no core count has a rate");
@@ -398,7 +400,8 @@ void memoryRates() {
               DeviceCapabilities::classMemoryBytesPerSecond(GpuClass::Apple10, 24) == pro * 24 / 20 &&
               DeviceCapabilities::classMemoryBytesPerSecond(GpuClass::Apple10, 18) == pro &&
               DeviceCapabilities::classMemoryBytesPerSecond(GpuClass::Apple10, 10) == pro * 10 / 16 &&
-              DeviceCapabilities::classMemoryBytesPerSecond(GpuClass::Apple9, 80) == m4 * 8 &&
+              DeviceCapabilities::classMemoryBytesPerSecond(GpuClass::Apple9, 18) == m4Pro &&
+              DeviceCapabilities::classMemoryBytesPerSecond(GpuClass::Apple9, 80) == m4Pro * 4 &&
               DeviceCapabilities::classMemoryBytesPerSecond(GpuClass::Apple11, 24) == m6 * 2,
           "an unlisted GPU's memory rate is not its family's scaled per core");
   const auto split = [](uint64_t bytesPerSecond) {
