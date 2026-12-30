@@ -109,9 +109,13 @@ LinearConfig bf16Projection(const KernelCalibration &calibration, StepKind step,
     return {.tile = LinearTile::GgufMatrix,
             .splits = matrixSplits(p.matrixSplits, w, unit.segments.weightBits16, cores,
                                    calibration.memoryBytesPerSecond)};
-  if (registers(calibration, unit.segments, w.rows))
+  if (registers(calibration, unit.segments, w.rows)) {
+    const bool sub8 = unit.segments.weightBits16 > 0 && unit.segments.weightBits16 < 128;
+    const TierLaw &law =
+        calibration.cores >= 16 && sub8 ? kApple9Sub8RegisterSplits : kRegisterSplits;
     return {.tile = LinearTile::GgufRegister,
-            .splits = tierSplits(n / GGUF_TILE_COLUMNS, k, cores, kRegisterSplits)};
+            .splits = tierSplits(n / GGUF_TILE_COLUMNS, k, cores, law)};
+  }
   const LinearConfig config = stagedProjection(calibration, w);
   return config.splits == 1 && unsplitLeavesRowGroups(w.rows) && prefillWholeGroups(calibration, w.rows, n)
              ? LinearConfig{.tile = LinearTile::GgufPrefill}
@@ -496,10 +500,11 @@ MoeConfig selectMoe(const KernelCalibration &calibration, Int8Activations int8Ac
       config.downColumnTiles = kMoeDownColumnTiles;
     return config;
   }
-  config.expertTile = routes <= shape.experts ? MoeExpertTile::M8 : MoeExpertTile::M32;
-  // Beyond 32 rows on 8-row tiles separate passes are faster.
+  // On M4 Pro 16-core (Apple9), M8 beats M32 on iq2xs/q80 through 56 rows (routes <= 2 * experts).
+  config.expertTile = routes <= 2 * shape.experts ? MoeExpertTile::M8 : MoeExpertTile::M32;
+  // Beyond 16 rows on 8-row tiles (e.g. wide 2-lane steps), separate passes beat chained polling on M4 Pro 16-core.
   config.chainedPasses = step == StepKind::Decode && shape.gated() && rows <= kMaximumDecodeTileRows &&
-                         (config.expertTile == MoeExpertTile::M32 || rows <= uint32_t(MoeExpertTile::M32)) &&
+                         (config.expertTile == MoeExpertTile::M32 || rows <= SPLASH_TARGET_VERIFY_ROWS) &&
                          shape.hiddenSize / GGUF_TILE_COLUMNS <= MOE_CHAINED_MAX_DOWN_COLUMNS;
   // Trellis passes gather every step, unchained, on tiles of whole 16-row fragments.
   if (shape.trellisExperts) {

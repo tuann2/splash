@@ -209,6 +209,10 @@ struct KernelCalibration final {
 
 inline constexpr SplitTier kRegisterTiers[] = {{4, 256}, {32, 1024}, {3, 512, 16}};
 inline constexpr TierLaw kRegisterSplits{kRegisterTiers};
+// On Apple9 (M4 Pro 16-core), sub-8-bit K-quant & affine formats hide ALU dequant latency better with S4 at K=2048
+// and S8 at K=4096 (measured -1.9% to -4.5% across q6k, q5k, af4g64 while keeping q80 on kRegisterSplits).
+inline constexpr SplitTier kApple9Sub8RegisterTiers[] = {{4, 256}, {32, 512}, {3, 512, 16}};
+inline constexpr TierLaw kApple9Sub8RegisterSplits{kApple9Sub8RegisterTiers};
 inline constexpr TierLaw kStagedSplits{std::span(kRegisterTiers).first(2), 2};
 // The int8 decode tiles', in whole blocks of PQ2_0.
 inline constexpr SplitTier kDecodeInt8Tiers[] = {{6, 512}};

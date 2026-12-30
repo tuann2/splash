@@ -529,7 +529,7 @@ struct Runtime::Impl {
               .currentBytes = runtime_.embeddingCacheBytes,
               .capBytes = runtime_.embeddingCacheBytes,
               .releaseUnitBytes = unit,
-              .rebuildOnly = true};
+              .rebuildOnly = false};
     }
     uint64_t release(uint64_t bytes) override {
       uint64_t released = 0;

@@ -49,9 +49,10 @@ struct DeviceCapabilities {
             uint64_t bytesPerSecond;
         };
         // Sorted by family and count, rates never falling within a family: the lookup relies on it.
-        constexpr Class kClasses[] = {{GpuClass::Apple9, 10, 109'553'136'383},  {GpuClass::Apple10, 16, 290'677'085'356},
-                                      {GpuClass::Apple10, 20, 290'677'085'356}, {GpuClass::Apple10, 32, 450'935'564'252},
-                                      {GpuClass::Apple11, 12, 161'859'877'733}};
+        // Apple9 16-core (M4 Pro): 273 GB/s nominal, ~249 GB/s achieved Metal read rate (measured 245 GB/s in MoE).
+        constexpr Class kClasses[] = {{GpuClass::Apple9, 10, 109'553'136'383},  {GpuClass::Apple9, 16, 249'000'000'000},
+                                      {GpuClass::Apple10, 16, 290'677'085'356}, {GpuClass::Apple10, 20, 290'677'085'356},
+                                      {GpuClass::Apple10, 32, 450'935'564'252}, {GpuClass::Apple11, 12, 161'859'877'733}};
         static_assert(
             [](const auto &classes) {
                 const Class *previous = nullptr;
