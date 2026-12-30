@@ -702,7 +702,7 @@ PreparedInput Linear::addGgufRegister(metal::CommandGraph &graph, const LinearBu
         !b.input.overlaps(partials, bytes, size.partials) && !b.input.overlaps(counters, bytes, size.counters)) {
       graph.add("gguf_decode_sg_q80_rows", {b.input, single->plane0, single->plane1Slot(), single->meta,
                                             b.output, partials, counters},
-                GgufDecodeParams{k, config.splits, n, 0}, {single->outputSize / GGUF_TILE_COLUMNS, config.splits, 1},
+                GgufDecodeParams{k, config.splits, n, 0, 0}, {single->outputSize / GGUF_TILE_COLUMNS, config.splits, 1},
                 {GGUF_REGISTER_THREADS, 1, 1});
       return {};
     }
@@ -748,12 +748,12 @@ PreparedInput Linear::addGgufRegister(metal::CommandGraph &graph, const LinearBu
                b.nextTable ? b.nextTable : b.output, b.nextTable ? b.nextSums : b.output},
               GgufDecodeParams{k, 1, n, 0, b.nextTable ? 1u : 0u},
               {hidden / GGUF_REGISTER_MIX_COLUMNS, 1, 1}, {GGUF_REGISTER_MIX_THREADS, 1, 1});
-    return;
+    return prepared;
   }
   if (w.epilogue == LinearEpilogue::HyperLow) {
     requireTableScratch({b.nextTable, b.nextSums, {}, {}}, plan.input(), n, w.rows);
     tensor(segments.front(), epilogueSuffix(w.epilogue), b.nextTable, b.nextSums);
-    return;
+    return prepared;
   }
   if (segments.size() == 1) {
     addDecodeTensor(b, w.epilogue, segments.front(), gate, tensor);

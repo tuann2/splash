@@ -288,7 +288,7 @@ inline void decode(device const bfloat *table, device const float *sums, device 
   if (epilogue == GGUF_DECODE_HYPER_MIX) {
     // The streams' mean of the normalized rows times the gates' sigmoid (hyper_connection_mix) and, for a next plan
     // that reads it, that plan's table: a simdgroup a row, its 32 columns whole sums of the table.
-    constexpr uint Columns = GGUF_REGISTER_MIX_COLUMNS, Rows = L * kRows;
+    constexpr uint Columns = GGUF_REGISTER_MIX_COLUMNS, MixRows = L * kRows;
     const uint hidden = p.out_stride / Streams;
 #pragma unroll
     for (uint r = 0; r < L; ++r)
@@ -296,7 +296,7 @@ inline void decode(device const bfloat *table, device const float *sums, device 
       for (uint nf = 0; nf < 2; ++nf)
 #pragma unroll
         for (uint i = 0; i < 2; ++i)
-          gates[(sg % Streams * Rows + r * kRows + fn + i) * Columns + sg / Streams * NC + nf * 8 + fm] = bfloat(acc[r][nf][i]);
+          gates[(sg % Streams * MixRows + r * kRows + fn + i) * Columns + sg / Streams * NC + nf * 8 + fm] = bfloat(acc[r][nf][i]);
     threadgroup_barrier(mem_flags::mem_threadgroup);
     const uint column = tg.x * Columns + lane;
 #pragma unroll
@@ -305,7 +305,7 @@ inline void decode(device const bfloat *table, device const float *sums, device 
       float sum = 0.0f;
       for (uint s = 0; s < Streams; ++s)
         sum = hyper_mix_accum(sum, float(aux[ulong(row) * p.out_stride + s * hidden + column]),
-                              float(gates[(s * Rows + row) * Columns + lane]));
+                              float(gates[(s * MixRows + row) * Columns + lane]));
       const bfloat value = hyper_mix_finish(sum);
       out[ulong(row) * hidden + column] = value;
       if (p.next_table) {
